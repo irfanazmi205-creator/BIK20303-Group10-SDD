@@ -44,17 +44,11 @@ It also helps cafeteria vendors manage incoming orders and allows runners to han
 
 ## 4. Technologies Used
 
-- Frontend: [Insert technology]
-- Backend: [Insert technology]
-- Database: [Insert database]
-- Design Tool: [Insert design tool]
-- Development Tools: [Insert tools]
+- UI/UX Design Tool: Figma (for interface design and interactive prototyping).
 
 ## 5. System Requirements
 
-- [Insert operating system requirements]
-- [Insert required software/framework versions]
-- [Insert database requirements]
+- Android/IOS
 
 ## 6. Installation and Setup
 
@@ -87,7 +81,6 @@ Add screenshots of the main interfaces here.
 
 ## 8. Project Documentation
 
-- Software Requirements Specification (SWRS)
 - Software Design Document (SWDD)
 
 ## 9. Project Team
