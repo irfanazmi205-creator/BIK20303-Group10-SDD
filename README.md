@@ -94,5 +94,9 @@ Group 10 – Section 2
 
 ## 10. Project Status
 
-Academic group project developed for the Software Design course at Universiti Tun Hussein Onn Malaysia (UTHM).
+- Institution: Universiti Tun Hussein Onn Malaysia (UTHM)
+- Course: Software Design
+- Project: e-Eats
+- Project Type: Academic Project
+- Current Stage: UI/UX Design and Interactive Prototyping
 
