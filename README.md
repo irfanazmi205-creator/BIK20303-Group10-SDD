@@ -98,9 +98,14 @@ Group 10 – Section 2
 - Course: Software Design
 - Project: e-Eats
 - Project Type: Academic Project
+Izzat-readme-status
+- Current Stage: UI/UX Design and Interactive Prototyping 
+- Hello SunoTzy
 - Current Stage: UI/UX Design and Interactive Prototyping
 faiz-status
 - Done
 - Current Stage: SDD PDL Pseudocode (Pickup Slots & Waitlist) in Git Lab
- main
+Izzat-readme-status
 
+ main
+main
