@@ -99,5 +99,9 @@ Group 10 – Section 2
 - Project: e-Eats
 - Project Type: Academic Project
 - Current Stage: UI/UX Design and Interactive Prototyping
+irfan-status
 -TEST IRFAN STATUS
+
+- Current Stage: SDD PDL Pseudocode (Pickup Slots & Waitlist) in Git Lab
+main
 
