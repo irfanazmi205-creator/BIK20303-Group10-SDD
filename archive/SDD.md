@@ -1,10 +1,157 @@
-# e-Eats: Campus Food Delivery \& Pre-Order System for 
-
+# e-Eats: Campus Food Delivery \& Pre-Order System for Orders
 # UTHM Cafeterias 
-
-
-
 ### SECTION 2
+
+OrderService.placeOrder(studentId, items, mode, slotId?, location?)
+
+FUNCTION placeOrder(studentId, items, mode, slotId?, location?) RETURNS Order | ERROR
+  // 1. Validate the request
+  IF items is empty THEN RETURN ERROR("EMPTY_CART")
+  IF mode = DELIVERY AND location is empty THEN RETURN ERROR("LOCATION_REQUIRED")
+  student <- FIND Student WHERE studentID = studentId
+  IF student not found THEN RETURN ERROR("STUDENT_NOT_FOUND")
+
+  // 2. Validate every item (availability, quantity, one vendor per order)
+  vendorId <- FIND MenuItem WHERE itemID = items[0].itemId  ->  vendorID
+  FOR EACH line IN items
+    menuItem <- FIND MenuItem WHERE itemID = line.itemId
+    IF menuItem not found OR menuItem.vendorID <> vendorId THEN RETURN ERROR("INVALID_ITEM")
+    IF menuItem.isAvailability = false THEN RETURN ERROR("ITEM_UNAVAILABLE")
+    IF line.quantity < 1 THEN RETURN ERROR("INVALID_QUANTITY")
+  END FOR
+
+  // 3. Create the order and calculate the total
+  order <- CREATE Order(studentId, vendorId, mode, createdAt = now, totalAmount = 0, status = PENDING)
+  FOR EACH line IN items
+    CREATE OrderItem(order.orderID, line.itemId, line.quantity, line.customization)
+  END FOR
+  order.totalAmount <- CALL order.calculateTotal(order.orderID)
+  IF mode = DELIVERY THEN order.totalAmount <- order.totalAmount + DELIVERY_FEE
+  SAVE order
+
+  // 4. Pickup only: reserve a slot BEFORE payment so it cannot be oversold
+  slotHeld <- false
+  IF mode = PICKUP THEN
+    IF slotId is empty THEN
+      recommended <- CALL PickupScheduler.recommendSlots(order.orderID)
+      IF recommended is empty THEN
+        CALL cancelOrder(order.orderID)
+        RETURN ERROR("NO_SLOT_AVAILABLE")
+      END IF
+      slotId <- recommended[0].slotID
+    END IF
+    slot <- FIND PickupSlot WHERE slotID = slotId
+    order.slotID <- slotId;  SAVE order
+    TRANSACTION
+      IF CALL slot.hasCapacity() THEN
+        CALL slot.book(order.orderID)
+        slotHeld <- true
+      END IF
+    END TRANSACTION
+  END IF
+
+  // 5. Payment
+  method <- payment method chosen at checkout
+  result <- CALL PaymentService.authorize(order.orderID, method)
+  IF result = FAILURE THEN
+    IF slotHeld THEN CALL slot.release(order.orderID)
+    CALL order.updateStatus(order.orderID, CANCELLED)
+    CALL NotificationService.send(studentId, PAYMENT, "Payment failed. Please retry.")
+    RETURN ERROR("PAYMENT_FAILED")
+  END IF
+  CALL order.updateStatus(order.orderID, CONFIRMED)
+  CALL NotificationService.send(studentId, PAYMENT, "Payment received.")
+
+  // 6a. Pickup: kitchen queue, or waitlist when the slot was full
+  IF mode = PICKUP THEN
+    IF slotHeld THEN
+      CALL KitchenQueue.addOrder(order.orderID)
+    ELSE
+      CALL PickupScheduler.joinWaitlist(order.orderID, slotId)
+      CALL order.updateStatus(order.orderID, WAITLISTED)
+      CALL NotificationService.send(studentId, WAITLIST, "Slot is full. You are on the waitlist.")
+    END IF
+    RETURN order
+  END IF
+
+  // 6b. Delivery: kitchen queue, then find a runner (retry before giving up)
+  CALL KitchenQueue.addOrder(order.orderID)
+  request <- CREATE DeliveryRequest(order.orderID, destination = location, status = PENDING, assignedAt = now)
+  attempts <- 0;  assigned <- false
+  WHILE attempts < MAX_ASSIGN_RETRIES AND assigned = false
+    assigned <- CALL RunnerDispatcher.assignRunner(request.requestID)
+    attempts <- attempts + 1
+  END WHILE
+  IF assigned = false THEN
+    CALL cancelOrder(order.orderID)            // also refunds the payment
+    RETURN ERROR("NO_RUNNER_AVAILABLE")
+  END IF
+  RETURN order
+END FUNCTION
+
+OrderService.cancelOrder(orderId)
+
+FUNCTION cancelOrder(orderId) RETURNS boolean | ERROR
+  order <- FIND Order WHERE orderID = orderId
+  IF order not found THEN RETURN ERROR("ORDER_NOT_FOUND")
+  IF order.status NOT IN {PENDING, WAITLISTED, CONFIRMED} THEN
+    RETURN ERROR("NOT_CANCELLABLE")            // already preparing, out for delivery or done
+  END IF
+
+  CALL order.cancel(orderId)
+
+  // Release pickup resources
+  IF order.slotID is not empty THEN
+    slot <- FIND PickupSlot WHERE slotID = order.slotID
+    entry <- FIND WaitlistEntry WHERE orderID = orderId AND status = WAITING
+    IF entry found THEN
+      CALL entry.expire()                       // never held a seat
+    ELSE
+      CALL slot.release(orderId)
+      CALL PickupScheduler.promoteNext(slot.slotID)
+    END IF
+  END IF
+
+  // Release delivery resources
+  request <- FIND DeliveryRequest WHERE orderID = orderId
+  IF request found THEN
+    CALL request.updateStatus(FAILED)
+    IF request.runnerID is not empty THEN
+      runner <- FIND Runner WHERE runnerID = request.runnerID
+      runner.activeDeliveries <- MAX(0, runner.activeDeliveries - 1)
+      IF runner.activeDeliveries = 0 THEN runner.isAvailability <- true
+      SAVE runner
+    END IF
+  END IF
+
+  // Refund only if money was taken
+  payment <- FIND Payment WHERE orderID = orderId
+  IF payment found AND payment.status = PAID THEN CALL PaymentService.refund(orderId)
+
+  CALL NotificationService.send(order.studentID, PREPARATION, "Your order was cancelled.")
+  RETURN true
+END FUNCTION
+
+OrderService.confirmDelivery(requestId, proofPhoto)
+
+FUNCTION confirmDelivery(requestId, proofPhoto) RETURNS boolean | ERROR
+  request <- FIND DeliveryRequest WHERE requestID = requestId
+  IF request not found THEN RETURN ERROR("REQUEST_NOT_FOUND")
+  IF request.status NOT IN {ASSIGNED, PICKED_UP} THEN RETURN ERROR("INVALID_STATE")
+  IF proofPhoto is empty THEN RETURN ERROR("PHOTO_REQUIRED")
+
+  CALL request.updateStatus(DELIVERED)
+  order <- FIND Order WHERE orderID = request.orderID
+  CALL order.updateStatus(order.orderID, COMPLETED)
+
+  runner <- FIND Runner WHERE runnerID = request.runnerID
+  runner.activeDeliveries <- MAX(0, runner.activeDeliveries - 1)
+  IF runner.activeDeliveries = 0 THEN runner.isAvailability <- true
+  SAVE runner
+
+  CALL NotificationService.send(order.studentID, DELIVERY, "Your order has been delivered. Please rate it.")
+  RETURN true
+END FUNCTION
 
 RunnerDispatcher.assignRunner(requestId)
 
