@@ -98,5 +98,6 @@ Group 10 – Section 2
 - Course: Software Design
 - Project: e-Eats
 - Project Type: Academic Project
-- Current Stage: UI/UX Design and Interactive Prototyping
+- Current Stage: UI/UX Design and Interactive Prototyping 
+- Hello SunoTzy
 
