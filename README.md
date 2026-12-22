@@ -78,6 +78,5 @@ Group 10 – Section 2
 - Project: e-Eats
 - Project Type: Academic Project
 - Current Stage: UI/UX Design and Interactive Prototyping 
-- Current Stage: UI/UX Design and Interactive Prototyping
 - Current Stage: SDD PDL Pseudocode (Pickup Slots & Waitlist) in Git Lab
 
