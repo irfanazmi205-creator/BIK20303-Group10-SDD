@@ -50,28 +50,7 @@ It also helps cafeteria vendors manage incoming orders and allows runners to han
 
 - Android/IOS
 
-## 6. Installation and Setup
-
-1. Clone this repository:
-   ```bash
-   git clone [Repository URL]
-   ```
-
-2. Open the project folder.
-
-3. Install the required dependencies:
-   ```bash
-   [Insert installation command]
-   ```
-
-4. Configure the database and environment settings.
-
-5. Run the application:
-   ```bash
-   [Insert run command]
-   ```
-
-## 7. System Screenshots
+## 6. System Screenshots
 
 Add screenshots of the main interfaces here.
 
@@ -79,11 +58,11 @@ Add screenshots of the main interfaces here.
 - Vendor Dashboard
 - Runner Mobile Application
 
-## 8. Project Documentation
+## 7. Project Documentation
 
 - Software Design Document (SWDD)
 
-## 9. Project Team
+## 8. Project Team
 
 Group 10 – Section 2
 
@@ -92,21 +71,13 @@ Group 10 – Section 2
 - Mohamad Faiz Tan Bin Mohd Zul’Syahmi Tan
 - Muhammad Irsyad Ilmi Bin Rosli
 
-## 10. Project Status
+## 9. Project Status
 
 - Institution: Universiti Tun Hussein Onn Malaysia (UTHM)
 - Course: Software Design
 - Project: e-Eats
 - Project Type: Academic Project
 - Current Stage: UI/UX Design and Interactive Prototyping 
-- Hello SunoTzy
 - Current Stage: UI/UX Design and Interactive Prototyping
--TEST IRFAN STATUS
 - Current Stage: SDD PDL Pseudocode (Pickup Slots & Waitlist) in Git Lab
 
-
-faiz-status
-- Done
-- Current Stage: SDD PDL Pseudocode (Pickup Slots & Waitlist) in Git Lab
-irfan-status
-Izzat-readme-status
